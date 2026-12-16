@@ -407,8 +407,12 @@
               <label for="f-msg">Anything else?</label>
               <textarea id="f-msg" name="message" placeholder="Where you'd like to shoot, how many people, poses you liked from the gallery above..."></textarea>
             </div>
-            <button class="btn btn-solid" type="submit" style="justify-self:start;">Send booking request</button>
-            <p class="form-note">This opens your email app with the request addressed to goldenhourportraits7@gmail.com. Nothing is sent until you press send there.</p>
+            <div style="display:flex; flex-wrap:wrap; gap:0.6rem;">
+              <button class="btn btn-solid" type="submit" data-send-via="gmail">Send with Gmail</button>
+              <button class="btn btn-solid" type="submit" data-send-via="mail">Send with my mail app</button>
+              <button class="btn" type="button" id="copy-booking">Copy booking details</button>
+            </div>
+            <p class="form-note" id="book-note">Pick Gmail or your mail app. Either one opens with the request addressed to goldenhourportraits7@gmail.com, and nothing is sent until you press send there. Copy works if you would rather paste it into another app.</p>
             <div class="pay-note">
               <span>Sessions are paid with Venmo: <strong>@Jaydeepprakash-Rokade</strong></span>
               <a href="https://venmo.com/u/Jaydeepprakash-Rokade" target="_blank" rel="noreferrer" style="font-weight:700;">Pay with Venmo &rarr;</a>
@@ -708,9 +712,12 @@
       renderChips();
       renderGrid();
 
-      /* Booking form: compose an email to the booking address */
-      document.getElementById("book-form").addEventListener("submit", function (e) {
-        e.preventDefault();
+      /* Booking form: let the visitor pick Gmail, their mail app, or copy */
+      var bookingVia = "gmail";
+      document.querySelectorAll("[data-send-via]").forEach(function (b) {
+        b.addEventListener("click", function () { bookingVia = b.getAttribute("data-send-via"); });
+      });
+      function bookingText() {
         var name = document.getElementById("f-name").value.trim();
         var contact = document.getElementById("f-contact").value.trim();
         var type = document.getElementById("f-type").value;
@@ -725,10 +732,29 @@
         ];
         if (when) lines.push("Preferred date or time: " + when);
         if (msg) lines.push("", "Details:", msg);
-        var href = "mailto:goldenhourportraits7@gmail.com" +
-          "?subject=" + encodeURIComponent("Booking request: " + type + " — " + name) +
-          "&body=" + encodeURIComponent(lines.join("\n"));
-        window.location.href = href;
+        return { subject: "Booking request: " + type + " - " + name, body: lines.join("\n") };
+      }
+      document.getElementById("book-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var b = bookingText();
+        if (bookingVia === "gmail") {
+          window.open("https://mail.google.com/mail/?view=cm&fs=1&to=goldenhourportraits7@gmail.com" +
+            "&su=" + encodeURIComponent(b.subject) + "&body=" + encodeURIComponent(b.body), "_blank");
+        } else {
+          window.location.href = "mailto:goldenhourportraits7@gmail.com" +
+            "?subject=" + encodeURIComponent(b.subject) + "&body=" + encodeURIComponent(b.body);
+        }
+      });
+      document.getElementById("copy-booking").addEventListener("click", function () {
+        var form = document.getElementById("book-form");
+        if (!form.reportValidity()) return;
+        var b = bookingText();
+        var text = "To: goldenhourportraits7@gmail.com\nSubject: " + b.subject + "\n\n" + b.body;
+        var note = document.getElementById("book-note");
+        function done() { note.textContent = "Copied. Paste it into Gmail or any mail app and send it to goldenhourportraits7@gmail.com."; }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function () { note.textContent = text; });
+        } else { note.textContent = text; }
       });
     </script>
   </body>
